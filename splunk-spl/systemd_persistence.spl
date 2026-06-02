@@ -1,0 +1,28 @@
+| Comment: T1543.002 - New Systemd Service
+| Comment: Alert schedule: */5 * * * * | Severity: High
+| Comment: Fires on creation or modification of systemd service files
+
+
+/////////////SPL Query//////
+index=linux_logs sourcetype=linux_audit key=systemd_persistence
+| rex field=_raw "auid=(?P<audit_uid>\d+)"
+| rex field=_raw "uid=(?P<uid>\d+)"
+| rex field=_raw "exe=\"(?P<executable>[^\"]+)\""
+
+| where NOT match(executable, "dpkg")
+  AND NOT match(executable, "apt")
+  AND NOT match(executable, "systemd")
+  AND NOT match(executable, "snap")
+
+| where audit_uid != "4294967295"
+
+| eval hour=strftime(_time, "%H")
+| eval off_hours=if(hour < "08" OR hour > "18", "YES", "NO")
+
+| eval rule="T1543.002 - New Systemd Service"
+| eval severity=case(
+    off_hours="YES", "Critical",
+    uid="0", "High",
+    true(), "Medium")
+
+| table _time, host, audit_uid, uid, executable, off_hours, rule, severity, _raw

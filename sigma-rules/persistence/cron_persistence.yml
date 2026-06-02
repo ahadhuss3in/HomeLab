@@ -1,0 +1,24 @@
+title: Cron Job Created or Modified
+id: cron-persistence-001
+status: experimental
+description: >
+  Detects creation or modification of cron jobs. Attackers use cron to
+  maintain persistent execution of malicious scripts or commands even
+  after system reboots.
+author: ahad
+date: 2026/05/22
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        key: cron
+    condition: selection
+falsepositives:
+    - Legitimate administrator scheduling maintenance tasks
+    - Application installers setting up cron jobs
+    - System updates modifying cron entries
+level: high
+tags:
+    - attack.persistence
+    - attack.t1053.003

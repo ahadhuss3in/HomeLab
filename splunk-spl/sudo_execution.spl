@@ -1,0 +1,9 @@
+| Comment: T1548.003 - Sudo Command Execution
+| Comment: Alert schedule: */5 * * * * | Severity: Medium
+| Comment: Tracks all sudo command executions for visibility
+
+index=linux_logs sourcetype=linux_secure "sudo:"
+| rex field=_raw "(?P<user>\S+) : .*COMMAND=(?P<command>.*)"
+| where isnotnull(command)
+| eval rule="T1548.003 - Sudo Command Execution", severity="Medium"
+| table _time, host, user, command, rule, severity

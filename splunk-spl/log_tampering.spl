@@ -1,0 +1,7 @@
+| Comment: T1070.002 - Log File Tampered
+| Comment: Alert schedule: */5 * * * * | Severity: Critical
+| Comment: Fires on any write to auth.log or audit.log outside logging daemon
+
+index=linux_logs sourcetype=linux_audit key=log_tampering
+| eval rule="T1070.002 - Log File Tampered", severity="Critical"
+| table _time, host, user, _raw, rule, severity

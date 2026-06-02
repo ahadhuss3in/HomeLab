@@ -1,0 +1,25 @@
+title: Sudo Command Execution
+id: sudo-execution-001
+status: experimental
+description: >
+  Detects execution of commands via sudo. While common in administration,
+  tracking sudo usage provides visibility into privilege escalation
+  activity and lateral movement using elevated credentials.
+author: ahad
+date: 2026/05/22
+logsource:
+    product: linux
+    service: auth
+detection:
+    selection:
+        process: sudo
+        keywords:
+            - 'COMMAND'
+    condition: selection
+falsepositives:
+    - All legitimate administrative sudo usage
+    - Automated scripts running with sudo
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003

@@ -1,0 +1,27 @@
+title: User Added to Privileged Group
+id: sudo-group-add-001
+status: experimental
+description: >
+  Detects when a user is added to sudo, wheel, or admin group.
+  This grants elevated privileges and is a common post-compromise
+  step for privilege escalation and persistence.
+author: ahad
+date: 2026/05/22
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        key: user_modification
+        keywords:
+            - 'sudo'
+            - 'wheel'
+            - 'admin'
+    condition: selection
+falsepositives:
+    - Legitimate administrator granting sudo access to a new employee
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098

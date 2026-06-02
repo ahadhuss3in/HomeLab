@@ -1,0 +1,37 @@
+title: New Systemd Service Installed
+id: systemd-persistence-001
+status: experimental
+description: >
+  Detects creation or modification of files in /etc/systemd/system/ 
+  indicating possible persistence via a new systemd service. Attackers 
+  install persistent services to survive reboots and maintain long-term 
+  access. Filters known legitimate package managers to reduce false positives.
+author: ahad
+date: 2026/05/22
+references:
+    - https://attack.mitre.org/techniques/T1543/002/
+    - https://www.freedesktop.org/software/systemd/man/systemd.service.html
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        key: systemd_persistence
+    filter_legitimate:
+        exe|contains:
+            - 'dpkg'
+            - 'apt'
+            - 'systemd'
+            - 'snap'
+            - 'packagekit'
+    filter_system:
+        auid: '4294967295'
+    condition: selection and not filter_legitimate and not filter_system
+falsepositives:
+    - Legitimate software installation creating system services
+    - Administrator manually installing a new service
+    - Configuration management tools (Ansible, Chef, Puppet)
+level: high
+tags:
+    - attack.persistence
+    - attack.t1543.002

@@ -1,0 +1,7 @@
+| Comment: T1136.001 - New Local User Created
+| Comment: Alert schedule: */5 * * * * | Severity: High
+| Comment: Fires when new user account is created via useradd
+
+index=linux_logs sourcetype=linux_audit key=user_creation
+| eval rule="T1136.001 - New Local User Created", severity="High"
+| table _time, host, user, _raw, rule, severity

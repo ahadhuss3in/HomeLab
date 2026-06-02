@@ -1,0 +1,7 @@
+| Comment: T1053.003 - Cron Job Persistence
+| Comment: Alert schedule: */5 * * * * | Severity: High
+| Comment: Fires on any creation or modification of cron entries
+
+index=linux_logs sourcetype=linux_audit key=cron
+| eval rule="T1053.003 - Cron Persistence", severity="High"
+| table _time, host, user, _raw, rule, severity

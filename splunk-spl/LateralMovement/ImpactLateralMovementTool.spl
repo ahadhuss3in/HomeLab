@@ -1,0 +1,29 @@
+index=linux_logs sourcetype=linux_audit "type=SYSCALL"
+
+| rex field=_raw "exe=\"(?P<exe>[^\"]+)\""
+| rex field=_raw "comm=\"(?P<comm>[^\"]+)\""
+| rex field=_raw "auid=(?P<auid>\d+)"
+
+| where match(exe, "wmiexec\.py$|psexec\.py$|smbexec\.py$|dcomexec\.py$|atexec\.py$|secretsdump\.py$")
+      OR match(exe, "netexec$|crackmapexec$|nxc$")
+      OR match(comm, "wmiexec|psexec|smbexec|netexec|crackmapexec")
+
+| eval tool_category=case(
+    match(exe, "wmiexec"), "WMI Remote Execution",
+    match(exe, "psexec"), "PSExec Remote Shell",
+    match(exe, "smbexec"), "SMB Remote Execution",
+    match(exe, "secretsdump"), "Credential Dumping",
+    match(exe, "netexec|crackmapexec|nxc"), "Network Exploitation",
+    true(), "Impacket Tool")
+
+| eval mitre_tactic="Lateral Movement, Credential Access"
+| eval mitre_technique=case(
+    match(tool_category, "WMI"), "T1047",
+    match(tool_category, "SMB|PSExec"), "T1021.002",
+    match(tool_category, "Credential"), "T1003",
+    true(), "T1021")
+| eval rule="Impacket Lateral Movement Tool Detected"
+| eval severity="Critical"
+
+| table _time, host, auid, exe, comm, tool_category, rule, mitre_technique, severity
+| sort -_time

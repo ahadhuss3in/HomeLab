@@ -1,0 +1,30 @@
+title: Shadow File Access Detected
+id: shadow-file-access-001
+status: experimental
+description: >
+  Detects any process accessing /etc/shadow outside of expected system
+  processes. Shadow file contains hashed passwords and should only be
+  accessed by passwd, shadow utilities, or PAM. Any other access is
+  a strong indicator of credential dumping.
+author: ahad
+date: 2026/05/22
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        key: identity
+        keywords:
+            - '/etc/shadow'
+    filter:
+        exe:
+            - '/usr/bin/passwd'
+            - '/usr/sbin/chpasswd'
+    condition: selection and not filter
+falsepositives:
+    - Backup scripts accessing shadow file
+    - Security scanners
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003.008

@@ -1,0 +1,26 @@
+title: New Local User Account Created
+id: new-user-created-001
+status: experimental
+description: >
+  Detects creation of a new local user account via useradd or adduser.
+  Attackers create local accounts to maintain persistent access even if
+  their initial compromise vector is remediated.
+author: ahad
+date: 2026/05/22
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: ADD_USER
+    condition: selection
+    alt_selection:
+        key: user_creation
+    alt_condition: alt_selection
+falsepositives:
+    - Legitimate administrator creating new service or user accounts
+    - Automated provisioning scripts
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136.001

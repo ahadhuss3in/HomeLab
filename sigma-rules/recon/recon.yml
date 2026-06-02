@@ -1,0 +1,90 @@
+title: Suspicious Reconnaissance Commands Spawned From Desktop Applications (Linux)
+id: 7f2a1c9e-2222-5555-8888-fedcba987654
+status: experimental
+description: >
+  Detects Linux desktop applications (LibreOffice, Thunderbird, Firefox, Evince)
+  spawning shell processes that execute internal reconnaissance commands.
+  Indicates possible malicious macro, PDF exploit, or browser-based code
+  execution delivering post-exploitation discovery activity. Linux equivalent
+  of Office application spawning cmd.exe/PowerShell.
+author: Ahad
+date: 2026/05/24
+references:
+    - https://attack.mitre.org/techniques/T1059/004/
+    - https://attack.mitre.org/techniques/T1082/
+    - https://attack.mitre.org/techniques/T1087/
+    - https://attack.mitre.org/techniques/T1033/
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection_parent:
+        ParentComm|endswith:
+            - 'soffice.bin'
+            - 'soffice'
+            - 'thunderbird'
+            - 'firefox'
+            - 'firefox-esr'
+            - 'evince'
+            - 'okular'
+            - 'xreader'
+    selection_shell:
+        comm:
+            - 'bash'
+            - 'sh'
+            - 'dash'
+            - 'python3'
+            - 'python'
+            - 'perl'
+            - 'ruby'
+    selection_recon_primary:
+        CommandLine|contains:
+            - 'whoami'
+            - 'hostname'
+            - ' id '
+            - 'id\n'
+    selection_recon_secondary:
+        CommandLine|contains:
+            - 'uname'
+            - 'ifconfig'
+            - 'ip addr'
+            - 'ip a'
+            - 'ps aux'
+            - 'ps -ef'
+            - 'cat /etc/passwd'
+            - 'getent passwd'
+            - 'cat /etc/group'
+            - 'getent group'
+            - 'ss -tulpn'
+            - 'netstat'
+            - 'sudo -l'
+            - 'find / -perm'
+    selection_suspicious:
+        CommandLine|contains:
+            - '/dev/tcp/'
+            - 'base64 -d'
+            - 'curl'
+            - 'wget'
+            - 'chmod +x'
+            - 'mkfifo'
+    filter_legit:
+        auid:
+            - '4294967295'
+        UID|contains:
+            - 'root'
+    condition: >
+        selection_parent and selection_shell
+        and (all of selection_recon_* or selection_suspicious)
+        and not filter_legit
+falsepositives:
+    - LibreOffice macros legitimately calling system commands
+    - Automation scripts launched from desktop applications
+    - Developer tools using desktop apps as launchers
+level: high
+tags:
+    - attack.execution
+    - attack.discovery
+    - attack.t1059.004
+    - attack.t1082
+    - attack.t1087
+    - attack.t1033

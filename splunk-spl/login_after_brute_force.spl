@@ -1,0 +1,12 @@
+| Comment: T1078 - Successful Login After Brute Force
+| Comment: Alert schedule: */5 * * * * | Severity: Critical
+| Comment: Fires when IP has 3+ failures AND at least one success
+
+index=linux_logs sourcetype=linux_secure ("Failed password" OR "Accepted password")
+| rex field=_raw "(?P<action>Failed password|Accepted password) for (?P<username>\S+) from (?P<src_ip>\d+\.\d+\.\d+\.\d+)"
+| stats count(eval(action="Failed password")) as failures,
+        count(eval(action="Accepted password")) as successes
+        by src_ip, username
+| where failures >= 3 AND successes >= 1
+| eval rule="T1078 - Brute Force Succeeded", severity="Critical"
+| sort -failures

@@ -1,0 +1,47 @@
+index=linux_logs sourcetype=linux_audit "type=SYSCALL" key=exec_commands
+
+| rex field=_raw "pid=(?P<pid>\d+)"
+| rex field=_raw "ppid=(?P<ppid>\d+)"
+| rex field=_raw "comm=\"(?P<comm>[^\"]+)\""
+| rex field=_raw "exe=\"(?P<exe>[^\"]+)\""
+| rex field=_raw "auid=(?P<auid>\d+)"
+| rex field=_raw "uid=(?P<uid>\d+)"
+
+| join type=left ppid [
+    search index=linux_logs sourcetype=linux_audit "type=SYSCALL"
+    | rex field=_raw "pid=(?P<join_pid>\d+)"
+    | rex field=_raw "exe=\"(?P<parent_exe>[^\"]+)\""
+    | rex field=_raw "comm=\"(?P<parent_comm>[^\"]+)\""
+    | rename join_pid as ppid
+    | table ppid, parent_exe, parent_comm
+    | dedup ppid
+]
+
+| where match(coalesce(parent_comm,""),
+    "soffice|thunderbird|firefox|evince|okular")
+
+| where match(comm, "bash|sh|dash|python3|python|perl|ruby")
+
+| eval recon_primary=if(
+    match(exe, "/bin/id$|/usr/bin/whoami|/bin/hostname"),
+    1, 0)
+
+| eval recon_secondary=if(
+    match(exe, "/bin/ps|/usr/bin/ss|/bin/netstat|/usr/bin/getent|/sbin/ifconfig|/usr/sbin/ifconfig|/usr/bin/find"),
+    1, 0)
+
+| eval suspicious=if(
+    match(exe, "/usr/bin/curl|/usr/bin/wget|/usr/bin/base64|/usr/bin/mkfifo"),
+    1, 0)
+
+| where (recon_primary=1 AND recon_secondary=1) OR suspicious=1
+| where auid != "4294967295"
+
+| eval mitre_tactic="Execution, Discovery"
+| eval mitre_technique="T1059.004, T1082, T1087, T1033"
+| eval mitre_url="https://attack.mitre.org/techniques/T1059/004/"
+| eval rule="Desktop App Spawning Reconnaissance Shell (Linux)"
+| eval severity="High"
+
+| table _time, host, auid, uid, parent_comm, parent_exe, comm, exe, rule, mitre_technique, severity
+| sort -_time

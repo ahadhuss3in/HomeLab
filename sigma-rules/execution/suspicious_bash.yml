@@ -1,0 +1,37 @@
+title: Suspicious Bash Command Execution
+id: suspicious-bash-001
+status: experimental
+description: >
+  Detects execution of commands commonly associated with reverse shells,
+  payload download-and-execute patterns, and obfuscation techniques.
+  Patterns include curl/wget piped to bash, base64 decode, and /dev/tcp
+  reverse shell syntax.
+author: ahad
+date: 2026/05/22
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        key: exec_commands
+        keywords:
+            - 'curl*bash'
+            - 'wget*bash'
+            - 'base64 -d'
+            - '/dev/tcp/'
+            - 'python*-c'
+            - 'perl*-e'
+    filter:
+        exe:
+            - '/usr/lib/openssh/sshd-session'
+            - '/usr/sbin/sshd'
+    condition: selection and not filter
+falsepositives:
+    - Legitimate use of base64 decode in scripts
+    - Development environments using these patterns
+level: high
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1059.004
+    - attack.t1027

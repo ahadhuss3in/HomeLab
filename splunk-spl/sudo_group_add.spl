@@ -1,0 +1,8 @@
+| Comment: T1098 - User Added to Privileged Group
+| Comment: Alert schedule: */5 * * * * | Severity: High
+| Comment: Fires when user is added to sudo, wheel, or admin group
+
+index=linux_logs sourcetype=linux_audit key=user_modification
+| search _raw="*sudo*" OR _raw="*wheel*" OR _raw="*admin*"
+| eval rule="T1098 - User Added to Privileged Group", severity="High"
+| table _time, host, user, _raw, rule, severity

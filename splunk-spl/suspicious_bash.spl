@@ -1,0 +1,11 @@
+| Comment: T1059.004 - Suspicious Bash Execution
+| Comment: Alert schedule: */5 * * * * | Severity: High
+| Comment: Detects reverse shell and download-execute patterns
+| Comment: False positive tuning: excludes known SSH daemon processes
+
+index=linux_logs sourcetype=linux_audit key=exec_commands
+| search _raw="*curl*bash*" OR _raw="*wget*bash*" OR _raw="*base64 -d*" OR _raw="*/dev/tcp/*" OR _raw="*python*-c*"
+| where NOT match(_raw, "exe=\"/usr/lib/openssh/sshd-session\"")
+| where NOT match(_raw, "exe=\"/usr/sbin/sshd\"")
+| eval rule="T1059.004 - Suspicious Bash Execution", severity="High"
+| table _time, host, user, _raw, rule, severity

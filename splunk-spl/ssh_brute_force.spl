@@ -1,0 +1,11 @@
+| Comment: T1110.001 - SSH Brute Force Detection
+| Comment: Alert schedule: */5 * * * * | Severity: High
+| Comment: Fires when same IP generates 5+ SSH failures in 5-minute window
+
+index=linux_logs sourcetype=linux_secure "Failed password"
+| rex field=_raw "from (?P<src_ip>\d+\.\d+\.\d+\.\d+)"
+| bucket _time span=5m
+| stats count by src_ip _time
+| where count >= 5
+| eval rule="T1110.001 - SSH Brute Force", severity="High"
+| sort -count

@@ -1,0 +1,25 @@
+title: SSH Brute Force Attempt
+id: ssh-brute-force-001
+status: experimental
+description: >
+  Detects when a single source IP generates 5 or more failed SSH login
+  attempts within a 5-minute window. Indicative of automated brute force
+  or credential stuffing attack.
+author: ahad
+date: 2026/05/22
+logsource:
+    product: linux
+    service: auth
+detection:
+    selection:
+        process: sshd
+        keywords:
+            - 'Failed password'
+    condition: selection | count() by src_ip > 5
+falsepositives:
+    - Legitimate users repeatedly mistyping their password
+    - Automated scripts with outdated credentials
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.001

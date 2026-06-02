@@ -1,0 +1,10 @@
+| Comment: T1003.008 - Shadow File Access
+| Comment: Alert schedule: */5 * * * * | Severity: Critical
+| Comment: Fires on any access to /etc/shadow by non-standard process
+
+index=linux_logs sourcetype=linux_audit key=identity
+| search _raw="*/etc/shadow*"
+| where NOT match(_raw, "exe=\"/usr/bin/passwd\"")
+| where NOT match(_raw, "exe=\"/usr/sbin/chpasswd\"")
+| eval rule="T1003.008 - Shadow File Access", severity="Critical"
+| table _time, host, user, _raw, rule, severity

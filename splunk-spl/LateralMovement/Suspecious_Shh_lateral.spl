@@ -1,0 +1,22 @@
+index=linux_logs sourcetype=linux_audit "type=EXECVE"
+
+| rex field=_raw "a0=\"(?P<cmd>[^\"]+)\""
+| rex field=_raw "a1=\"(?P<arg1>[^\"]+)\""
+| rex field=_raw "a2=\"(?P<arg2>[^\"]+)\""
+
+| search cmd="ssh"
+| eval full_cmd=cmd." ".coalesce(arg1,"")." ".coalesce(arg2,"")
+
+| where match(full_cmd, "StrictHostKeyChecking=no|UserKnownHostsFile=/dev/null|BatchMode=yes")
+      OR match(full_cmd, "/bin/bash|bash -i|/dev/tcp|python3 -c|mkfifo")
+
+| where NOT match(full_cmd, "ansible|deploy|backup|rsync")
+
+| eval mitre_tactic="Lateral Movement, Execution"
+| eval mitre_technique="T1021.004, T1059.004"
+| eval mitre_url="https://attack.mitre.org/techniques/T1021/004/"
+| eval rule="T1021.004 - SSH Lateral Movement From Shell"
+| eval severity="High"
+
+| table _time, host, full_cmd, rule, mitre_technique, severity
+| sort -_time

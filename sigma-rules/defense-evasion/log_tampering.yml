@@ -1,0 +1,23 @@
+title: System Log File Tampered or Deleted
+id: log-tampering-001
+status: experimental
+description: >
+  Detects modification or deletion of auth.log or audit.log files.
+  Attackers clear or modify logs to remove evidence of their activity.
+  Any write access to these files outside of the logging daemon is suspicious.
+author: ahad
+date: 2026/05/22
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        key: log_tampering
+    condition: selection
+falsepositives:
+    - Log rotation by logrotate (legitimate)
+    - Backup processes accessing log files
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1070.002

@@ -1,0 +1,120 @@
+title: Suspicious SSH Lateral Movement Launched From Shell Process (Linux)
+id: 9d3b7e2f-4c55-4a1f-b222-abcdef654321
+status: experimental
+description: >
+  Detects SSH being spawned from shell processes with flags commonly used
+  in automated lateral movement — specifically StrictHostKeyChecking=no
+  (bypasses host verification), combined with remote command execution.
+  Legitimate SSH sessions rarely disable host key checking. Attackers use
+  this to move laterally without interactive prompts.
+author: Ahad
+date: 2026/05/24
+references:
+    - https://attack.mitre.org/techniques/T1021/004/
+    - https://attack.mitre.org/techniques/T1059/004/
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection_parent:
+        ParentComm:
+            - 'bash'
+            - 'sh'
+            - 'dash'
+            - 'python3'
+            - 'python'
+            - 'perl'
+    selection_image:
+        comm: 'ssh'
+    selection_lateral_flags:
+        CommandLine|contains:
+            - 'StrictHostKeyChecking=no'
+            - 'UserKnownHostsFile=/dev/null'
+            - 'BatchMode=yes'
+    selection_payload:
+        CommandLine|contains:
+            - '/bin/bash'
+            - 'bash -i'
+            - '/dev/tcp'
+            - 'python3 -c'
+            - 'python -c'
+            - 'perl -e'
+            - 'mkfifo'
+    filter_legit:
+        CommandLine|contains:
+            - 'ansible'
+            - 'deploy'
+            - 'backup'
+            - 'rsync'
+    condition: >
+        selection_parent and selection_image
+        and (selection_lateral_flags or selection_payload)
+        and not filter_legit
+falsepositives:
+    - Ansible and automation tools using SSH with host key checking disabled
+    - Deployment scripts running remote commands
+    - Legitimate backup scripts
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.execution
+    - attack.t1021.004
+    - attack.t1059.004
+
+
+
+
+
+
+
+title: Impacket Lateral Movement Tools Executed (Linux)
+id: 1a4f8c3e-9d66-5b2g-c333-bcdef7654321
+status: experimental
+description: >
+  Detects execution of Impacket framework tools used for lateral movement
+  from Linux hosts targeting Windows environments. Tools like wmiexec.py,
+  psexec.py, smbexec.py, and dcomexec.py provide WMI and SMB-based remote
+  code execution equivalent to Windows native tools. Commonly used after
+  compromising a Linux host to pivot into Windows AD environments.
+author: Ahad
+date: 2026/05/24
+references:
+    - https://attack.mitre.org/techniques/T1047/
+    - https://attack.mitre.org/techniques/T1021/002/
+    - https://github.com/fortra/impacket
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection_impacket:
+        exe|endswith:
+            - 'wmiexec.py'
+            - 'psexec.py'
+            - 'smbexec.py'
+            - 'dcomexec.py'
+            - 'atexec.py'
+            - 'secretsdump.py'
+    selection_netexec:
+        exe|endswith:
+            - 'netexec'
+            - 'crackmapexec'
+            - 'nxc'
+    selection_smb_args:
+        CommandLine|contains:
+            - 'smb'
+            - 'wmi'
+            - '-x '
+            - '-X '
+    condition: selection_impacket or selection_netexec or
+               (selection_smb_args and selection_netexec)
+falsepositives:
+    - Authorized penetration testers
+    - Red team operations with documented scope
+level: critical
+tags:
+    - attack.lateral_movement
+    - attack.execution
+    - attack.credential_access
+    - attack.t1047
+    - attack.t1021.002
+    - attack.t1557
